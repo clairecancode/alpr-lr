@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "reader": "Simulated OCR reader",
+  "population": "Synthetic plates and comparison candidates",
+  "minimum": 30,
+  "conditions": {
+    "bright/sharp": {
+      "same_plate": {
+        "exact": 278,
+        "one_edit": 11,
+        "two_or_more_edits": 8,
+        "no_read": 3
+      },
+      "different_plate": {
+        "exact": 4,
+        "one_edit": 89,
+        "two_or_more_edits": 204,
+        "no_read": 3
+      }
+    },
+    "bright/blurry": {
+      "same_plate": {
+        "exact": 205,
+        "one_edit": 44,
+        "two_or_more_edits": 24,
+        "no_read": 27
+      },
+      "different_plate": {
+        "exact": 12,
+        "one_edit": 58,
+        "two_or_more_edits": 203,
+        "no_read": 27
+      }
+    },
+    "dim/sharp": {
+      "same_plate": {
+        "exact": 242,
+        "one_edit": 28,
+        "two_or_more_edits": 13,
+        "no_read": 17
+      },
+      "different_plate": {
+        "exact": 7,
+        "one_edit": 64,
+        "two_or_more_edits": 212,
+        "no_read": 17
+      }
+    },
+    "dim/blurry": {
+      "same_plate": {
+        "exact": 132,
+        "one_edit": 87,
+        "two_or_more_edits": 36,
+        "no_read": 45
+      },
+      "different_plate": {
+        "exact": 19,
+        "one_edit": 39,
+        "two_or_more_edits": 197,
+        "no_read": 45
+      }
+    }
+  },
+  "pooled": {
+    "same_plate": {
+      "exact": 857,
+      "one_edit": 170,
+      "two_or_more_edits": 81,
+      "no_read": 92
+    },
+    "different_plate": {
+      "exact": 42,
+      "one_edit": 250,
+      "two_or_more_edits": 816,
+      "no_read": 92
+    }
+  },
+  "evaluation": {
+    "test_images": 400,
+    "scored_by_hypothesis": {
+      "same_plate": 400,
+      "different_plate": 400
+    },
+    "coverage_by_condition": {
+      "bright/sharp": {
+        "total_comparisons": 200,
+        "scored_comparisons": 200
+      },
+      "bright/blurry": {
+        "total_comparisons": 200,
+        "scored_comparisons": 200
+      },
+      "dim/sharp": {
+        "total_comparisons": 200,
+        "scored_comparisons": 200
+      },
+      "dim/blurry": {
+        "total_comparisons": 200,
+        "scored_comparisons": 200
+      }
+    },
+    "conditional_Cllr": 0.47333102835209184,
+    "pooled_Cllr": 0.4999443682138285
+  }
+}

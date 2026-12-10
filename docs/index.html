@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Estimate how strongly an OCR read supports a candidate plate at a given lighting and blur level.">
+<title>Plate Read Lab | ALPR Likelihood Calculator</title>
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap masthead"><span class="brand"><span class="mark" aria-hidden="true"></span> Plate Read Lab</span><a href="https://github.com/clairecancode/alpr-lr">Python project</a></div></header>
+<main class="wrap">
+  <section class="intro">
+    <h1>ALPR likelihood calculator</h1>
+    <p>See how strongly a plate reader’s output supports a candidate plate under specific lighting and blur conditions.</p>
+  </section>
+  <section class="model-bar" aria-label="Model settings">
+    <div><strong id="model-name">Synthetic demo</strong><p id="model-note">Built from simulated plate reads.</p></div>
+    <div class="model-actions">
+      <label for="model-file" class="upload">Load fitted model</label>
+      <input class="file" id="model-file" type="file" accept=".json,application/json">
+      <button id="reset-model" class="link-button" type="button" hidden>Use demo</button>
+    </div>
+  </section>
+  <p id="model-error" role="alert" hidden></p>
+  <div class="grid">
+    <section class="panel">
+      <h2>Plate comparison</h2>
+      <form id="calculator">
+        <label for="ocr-read">OCR read</label>
+        <input id="ocr-read" type="text" value="T1234A" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-describedby="ocr-help">
+        <p id="ocr-help" class="hint">Enter the reader’s top result. Leave blank for a failed read.</p>
+        <label for="candidate">Candidate plate</label>
+        <input id="candidate" type="text" value="T1234A" spellcheck="false" autocapitalize="characters" autocomplete="off" required>
+        <div class="conditions">
+          <div><label for="lighting">Lighting</label><select id="lighting" required disabled></select></div>
+          <div><label for="blur">Blur</label><select id="blur" required disabled></select></div>
+        </div>
+        <button id="calculate" type="submit" disabled>Calculate likelihood ratio</button>
+        <p id="input-error" role="alert" hidden></p>
+      </form>
+    </section>
+    <section class="panel result-panel" aria-live="polite" aria-atomic="true">
+      <h2>Likelihood ratio</h2>
+      <div id="result">
+        <p>Loading the demo model…</p>
+      </div>
+    </section>
+  </div>
+  <details>
+    <summary>Use your own training images</summary>
+    <ol>
+      <li>Collect verified plate text, then run the same OCR reader on every image. Keep failed reads in the dataset.</li>
+      <li>Label blur and lighting using a consistent rule. Keep each plate and its variants together in either training or testing.</li>
+      <li>Use the Python project's <code>fit</code> command with your labeled CSV. Load the resulting model JSON here.</li>
+    </ol>
+    <p>The calculator reads model files in your browser. It takes OCR text as input, so run your plate reader on photos before scoring them.</p>
+  </details>
+</main>
+</body>
+</html>

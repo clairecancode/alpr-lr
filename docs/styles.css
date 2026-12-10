@@ -1,0 +1,51 @@
+:root{color-scheme:light;--ink:#152524;--muted:#506361;--paper:#f3f5f1;--panel:#fff;--line:#d7e0d9;--dark:#102c27;--green:#1d5948;--accent:#c9e8d6;--soft:#edf6ef;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.55}
+.wrap{width:min(100% - 40px,1040px);margin-inline:auto}
+header{background:var(--dark);color:#fff}
+.masthead{min-height:66px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{display:inline-flex;gap:10px;align-items:center;font-weight:700}
+.mark{width:23px;height:16px;border:2px solid #93d8ae;border-radius:4px;position:relative}
+.mark::after{content:"";position:absolute;inset:4px 5px;border-block:1px solid #93d8ae}
+header a{color:#e2f5e8;font-size:.9375rem;text-underline-offset:4px}
+.intro{padding:53px 0 30px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,5.1vw,3.7rem);font-weight:730;letter-spacing:-.056em;line-height:1.05}
+.intro p{color:var(--muted);max-width:43rem;margin-top:14px;font-size:1.125rem}
+.model-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 19px;border:1px solid #ccdfd0;border-radius:12px;background:var(--soft);margin-bottom:18px}
+#model-note{color:var(--muted);font-size:.9375rem}
+.model-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.upload,.link-button{padding:8px 12px;border:1px solid #a7c5b5;border-radius:7px;background:white;color:var(--dark);cursor:pointer;font:inherit;font-size:.9375rem;font-weight:650}
+.file{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.model-actions:focus-within .upload{outline:2px solid var(--green);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:27px;border-radius:14px;min-width:0}
+h2{font-size:1.35rem;letter-spacing:-.025em}
+form{margin-top:20px}
+form label{font-weight:650;display:block;margin:14px 0 5px}
+form input,select{font:inherit;color:var(--ink);border:1px solid #bccac1;border-radius:7px;background:white;padding:10px 12px;width:100%;min-height:46px}
+form input{font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.conditions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select{appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,#33594c 50%),linear-gradient(135deg,#33594c 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.hint,.small{font-size:.875rem;color:var(--muted);margin-top:4px}
+#calculate{width:100%;margin-top:20px;padding:12px;border:1px solid var(--dark);border-radius:8px;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#calculate:hover{background:var(--dark)}
+button:disabled{opacity:.58;cursor:default}
+:focus-visible{outline:2px solid #16845f;outline-offset:3px}
+.result-panel{background:#fcfdfb}
+#result{margin-top:15px}
+.result-value{line-height:1.1;font-size:clamp(2rem,6vw,4rem);letter-spacing:-.06em;color:var(--green);font-weight:750;overflow-wrap:anywhere}
+.result-outcome{color:var(--muted);font-size:.9375rem;margin:6px 0 13px}
+.bars{margin:20px 0 12px;display:grid;gap:12px}
+.bar-label{display:flex;justify-content:space-between;gap:12px;font-size:.875rem;font-weight:650}
+meter{display:block;width:100%;height:14px;accent-color:var(--green)}
+meter::-webkit-meter-optimum-value{background:var(--green)}
+meter::-moz-meter-bar{background:var(--green)}
+.counts{border-top:1px solid var(--line);padding-top:10px}
+details{margin:23px 0 35px;border-top:1px solid var(--line);padding:15px 2px}
+summary{cursor:pointer;font-weight:680}
+details p,details li{color:var(--muted)}
+[role=alert]{color:#9e302a;margin:8px 0}
+[hidden]{display:none!important}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.intro{padding-top:33px}.wrap{width:min(100% - 28px,1040px)}.panel{padding:20px}.model-bar{align-items:flex-start}.model-actions{justify-content:flex-end}}
+@media(max-width:420px){.model-bar{flex-direction:column}.model-actions{justify-content:flex-start}}
