@@ -10,7 +10,7 @@ https://github.com/valfride/UFPR-SR-Plates.
 Use Python 3.10+ and install the image processing dependencies:
 
 ```sh
-python -m pip install numpy pillow
+python -m pip install numpy pillow "fast-plate-ocr[onnx]==1.1.0"
 ```
 
 ## Extract image measurements
@@ -29,25 +29,38 @@ deviation) and a Laplacian variance sharpness proxy at a standardized size. The 
 is affected by image content, noise and resolution; it is not a calibrated optical blur
 measurement. None of these numbers uses the OCR outcome.
 
-## Obtain OCR outputs
+## Obtain OCR outputs with FastPlateOCR (recommended)
 
-Run a fixed Brazilian/Mercosur-compatible plate reader over the same images. Store its
-results as a private CSV with columns image_id,ocr_read. Copy the image_id values from
-measurements.csv. Include a row for every image, including confirmed failures (empty
-ocr_read). Record the reader/version, configuration and preprocessing. Do not correct
-the OCR outputs using the ground truth.
-
-An experimental general-purpose Tesseract baseline is available if Tesseract is
-installed and on PATH:
+Run the fixed global cropped-plate recognizer, cct-s-v2-global-model, on the
+same images. The first use requires internet access to download its pretrained
+weights. No plate images are uploaded by this local inference workflow.
 
 ```sh
-python ufpr_prepare.py scan /path/to/private/dataset pilot_ocr.csv --tesseract
+python ufpr_prepare.py scan /path/to/private/dataset fastocr.csv --fast-ocr
 ```
 
-Do not treat Tesseract results as field ALPR recognition accuracy; it is not a validated
-Brazilian ALPR engine. Its fixed single-line preprocessing is only a pilot. When
-using it, pilot_ocr.csv can be both the measurement and OCR-results input. The scan
-without the flag is measurements-only and is rejected as an OCR results input.
+The command performs image measurements and recognition in batches of 32.
+It stores the predicted plate, recognition engine, model name, version, and
+raw character confidence array in each row. The raw confidence values can
+include padding slots and are not calibrated likelihood ratios. A blank
+prediction is preserved; low confidence predictions are not silently
+converted to failures. Inference errors abort the scan rather than being
+counted as misreads. Use fastocr.csv as both the measurements and OCR input
+in the trials command. The terminal summary reports exact matches and
+empty predictions separately for high- and low-resolution frames.
+
+The fixed model is a research candidate, not a validated Brazilian or US
+field reader. Check whether its original training data overlap with
+UFPR-SR-Plates before claiming independent OCR performance. Record the
+software environment (e.g. pip freeze), model name, and cached model
+artifact hashes for reproducibility. Do not fine-tune on held-out partitions
+or use ground truth to correct OCR predictions.
+
+An external OCR engine may instead supply a private CSV with columns
+image_id,ocr_read and one row for every image, including confirmed empty
+reads. The scan without an OCR flag is measurements-only and is rejected
+as an OCR results input. The previous experimental Tesseract baseline
+remains available with --tesseract, but is not recommended for this dataset.
 
 ## Preserve official partitions
 
@@ -68,16 +81,16 @@ automatic guess. The trials command rejects cross-partition plate identities. It
 median brightness and standardized sharpness from training data only as pilot cutoffs.
 
 ```sh
-python ufpr_prepare.py trials measurements.csv splits.csv ocr_results.csv validation_trials.csv
-python alpr_lr.py fit validation_trials.csv validation_model.json --reader "reader/version/settings" --population "UFPR; uniform different observed plate texts within the same layout and partition"
+python ufpr_prepare.py trials fastocr.csv splits.csv fastocr.csv validation_trials.csv
+python alpr_lr.py fit validation_trials.csv validation_model.json --reader "FastPlateOCR 1.1.0; cct-s-v2-global-model; default decoding" --population "UFPR; uniform different observed plate texts within the same layout and partition"
 ```
 
 After choosing and freezing the method on validation data, perform the final held-out
 test:
 
 ```sh
-python ufpr_prepare.py trials measurements.csv splits.csv ocr_results.csv test_trials.csv --evaluation test
-python alpr_lr.py fit test_trials.csv fitted.json --reader "reader/version/settings" --population "UFPR; uniform different observed plate texts within the same layout and partition"
+python ufpr_prepare.py trials fastocr.csv splits.csv fastocr.csv test_trials.csv --evaluation test
+python alpr_lr.py fit test_trials.csv fitted.json --reader "FastPlateOCR 1.1.0; cct-s-v2-global-model; default decoding" --population "UFPR; uniform different observed plate texts within the same layout and partition"
 ```
 
 Save the printed cutoffs, seed and reader details with the local model. The existing
