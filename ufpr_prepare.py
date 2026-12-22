@@ -6,6 +6,7 @@ No images or annotations should be committed to a public repository.
 import argparse
 import csv
 import hashlib
+from importlib.metadata import version
 import json
 import re
 import subprocess
@@ -18,7 +19,8 @@ import numpy as np
 from PIL import Image
 
 MEASURES = ["image_id", "track_id", "plate_layout", "true_plate", "resolution",
-            "width", "height", "brightness", "contrast", "blur_proxy", "ocr_read", "ocr_status"]
+            "width", "height", "brightness", "contrast", "blur_proxy", "ocr_read", "ocr_status",
+            "ocr_engine", "ocr_model", "ocr_version", "ocr_char_probs"]
 TRIALS = ["image_id", "true_plate", "ocr_read", "different_candidate", "lighting", "blur", "split"]
 
 
@@ -64,8 +66,37 @@ def pilot_ocr(image):
     return normalize(result.stdout.decode("utf-8"))
 
 
+def populate_fast_ocr(recognizer, paths, rows, model_name, package_version):
+    """Run one batch without using labels or correcting OCR predictions."""
+    predictions = recognizer.run([str(p) for p in paths], return_confidence=True)
+    if len(predictions) != len(rows):
+        raise ValueError("FastPlateOCR returned a different number of predictions than inputs")
+    for prediction, row in zip(predictions, rows):
+        if not isinstance(prediction.plate, str):
+            raise ValueError("Unexpected FastPlateOCR plate prediction type")
+        probs = prediction.char_probs
+        row.update(ocr_read=normalize(prediction.plate), ocr_status="processed",
+                   ocr_engine="fast-plate-ocr", ocr_model=model_name,
+                   ocr_version=package_version,
+                   ocr_char_probs=json.dumps(np.asarray(probs).tolist(), allow_nan=False)
+                   if probs is not None else "")
+
+
 def scan(args):
-    rows, seen = [], set()
+    if args.batch_size < 1:
+        raise ValueError("Batch size must be positive")
+    rows, seen, pending_paths, pending_rows = [], set(), [], []
+    recognizer = None
+    package_version = ""
+    if args.fast_ocr:
+        try:
+            from fast_plate_ocr import LicensePlateRecognizer
+        except ImportError as error:
+            raise ValueError('Install FastPlateOCR: python -m pip install "fast-plate-ocr[onnx]==1.1.0"') from error
+        package_version = version("fast-plate-ocr")
+        if package_version != "1.1.0":
+            raise ValueError("Use FastPlateOCR 1.1.0 for reproducibility")
+        recognizer = LicensePlateRecognizer(args.ocr_model)
     for annotation in sorted(args.root.rglob("*.json")):
         if not re.fullmatch(r"(hr|lr)-\d+", annotation.stem.lower()):
             continue
@@ -92,13 +123,34 @@ def scan(args):
                              resolution=annotation.stem.split("-")[0].lower(),
                              width=image.width, height=image.height,
                              brightness=brightness, contrast=contrast, blur_proxy=blur,
-                             ocr_read=read, ocr_status="processed" if args.tesseract else "not_run"))
+                             ocr_read=read, ocr_status="processed" if args.tesseract else "not_run",
+                             ocr_engine="tesseract" if args.tesseract else ""))
+        if recognizer is not None:
+            pending_paths.append(matches[0])
+            pending_rows.append(rows[-1])
+            if len(pending_rows) >= args.batch_size:
+                populate_fast_ocr(recognizer, pending_paths, pending_rows, args.ocr_model, package_version)
+                pending_paths.clear()
+                pending_rows.clear()
+    if pending_rows:
+        populate_fast_ocr(recognizer, pending_paths, pending_rows, args.ocr_model, package_version)
     if not rows:
         raise ValueError("No matching hr/lr JSON-image pairs found")
     write_csv(args.output, MEASURES, rows)
-    print(json.dumps({"images": len(rows), "tracks": len({r["track_id"] for r in rows}),
-                      "unique_plates": len({r["true_plate"] for r in rows}),
-                      "pilot_tesseract_run": args.tesseract}))
+    summary = {"images": len(rows), "tracks": len({r["track_id"] for r in rows}),
+               "unique_plates": len({r["true_plate"] for r in rows}),
+               "ocr_engine": "fast-plate-ocr" if args.fast_ocr else ("tesseract" if args.tesseract else None)}
+    if args.fast_ocr:
+        summary.update(ocr_model=args.ocr_model, ocr_version=package_version)
+    if args.fast_ocr or args.tesseract:
+        by_resolution = defaultdict(lambda: {"images": 0, "exact_matches": 0, "empty_predictions": 0})
+        for row in rows:
+            totals = by_resolution[row["resolution"]]
+            totals["images"] += 1
+            totals["exact_matches"] += int(row["ocr_read"] == row["true_plate"])
+            totals["empty_predictions"] += int(not row["ocr_read"])
+        summary["by_resolution"] = dict(by_resolution)
+    print(json.dumps(summary))
 
 
 def build_trials(args):
@@ -113,7 +165,7 @@ def build_trials(args):
         manifest[track] = split
     # An empty OCR string means confirmed no-read, not unprocessed.
     # Requiring an explicit OCR result for every image prevents accidental training on
-    # a measurements-only scan. Use --ocr-results measurements.csv for a Tesseract scan.
+    # a measurements-only scan. An OCR-enabled scan CSV can be passed as both inputs.
     reads = {}
     for row in read_csv(args.ocr_results):
         if row.get("ocr_status") not in (None, "processed"):
@@ -176,7 +228,11 @@ def main():
     p = sub.add_parser("scan", help="Read paired annotations and images; measure image quality")
     p.add_argument("root", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument("--tesseract", action="store_true", help="Optional experimental OCR, not validated ALPR")
+    ocr = p.add_mutually_exclusive_group()
+    ocr.add_argument("--fast-ocr", action="store_true", help="Run fixed FastPlateOCR 1.1.0 on cropped plates")
+    ocr.add_argument("--tesseract", action="store_true", help="Optional experimental baseline, not validated ALPR")
+    p.add_argument("--ocr-model", default="cct-s-v2-global-model", help="FastPlateOCR model name")
+    p.add_argument("--batch-size", type=int, default=32, help="FastPlateOCR images per batch")
     p.set_defaults(run=scan)
     p = sub.add_parser("trials", help="Convert measured images and explicit OCR results to LR training CSV")
     p.add_argument("measurements", type=Path)
