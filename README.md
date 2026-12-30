@@ -1,5 +1,10 @@
 # Condition-based likelihood ratios for plate reads
 
+## New: continuous image-quality model
+
+The original categorical pilot below remains unchanged. For the new four-variable model, exhaustive pairwise comparisons, held-out evaluation and beginner learning guide, start with [CONTINUOUS_LR_NOTES.md](CONTINUOUS_LR_NOTES.md). The new model uses separately trained multinomial logistic regressions, and accepts previously collected OCR readings. It is an experimental research prototype, not a validated forensic system.
+
+
 This research prototype estimates how strongly an OCR result supports a candidate license plate, given the image's lighting and blur. It compares two hypotheses.
 
 - **Same plate.** The image shows the candidate plate text.
